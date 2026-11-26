@@ -1,7 +1,9 @@
+// Galeria da casa com fotografias responsivas, navegação por ambientes e ampliação.
 "use client";
 
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 
+// Caminhos e dimensões reais das cópias que o navegador seleciona conforme a tela.
 export type GalleryImage = {
   thumb: string;
   thumbWidth: number;
@@ -9,8 +11,48 @@ export type GalleryImage = {
   full: string;
   width: number;
   height: number;
+  sources: { src: string; width: number; height: number }[];
 };
 
+// Informa as larguras disponíveis para atender telas de alta densidade sem baixar o original.
+function galleryImageSrcSet(image: GalleryImage) {
+  return image.sources.map((source) => `${source.src} ${source.width}w`).join(", ");
+}
+
+// Calcula a resolução também pela altura do recorte, evitando perda de nitidez em cartões estreitos.
+function galleryImageSizes(image: GalleryImage, imageIndex: number, photoCount: number) {
+  const ratio = image.width / image.height;
+  const isFeatured = imageIndex === 0 && photoCount > 1;
+
+  // Reflete a largura, a altura mínima e a proporção dos cartões sem modificar o CSS existente.
+  const coveredSize = (width: string, minHeight: number, frameRatio: number) =>
+    `max(${width}, calc(${minHeight}px * ${ratio}), calc((${width}) * ${ratio / frameRatio}))`;
+
+  if (photoCount === 1) {
+    return `(max-width: 600px) ${coveredSize("calc(100vw - 40px)", 165, 4 / 3)}, ${coveredSize("560px", 250, 4 / 3)}`;
+  }
+
+  // O destaque ocupa duas colunas; no desktop a segunda foto compartilha sua altura.
+  const mobileWidth = isFeatured ? "calc(100vw - 40px)" : "calc((100vw - 48px) / 2)";
+  const tabletWidth = isFeatured ? "calc(100vw - 40px)" : "calc((100vw - 54px) / 2)";
+  const desktopWidth = isFeatured ? "calc((100vw - 47px) * 2 / 3)" : "calc((100vw - 68px) / 3)";
+  const desktopMaxWidth = isFeatured ? "769px" : "378px";
+  const frameRatio = isFeatured ? 16 / 9 : 4 / 3;
+  const desktopSize = (width: string, featuredWidth: string) =>
+    imageIndex === 1
+      ? `max(${coveredSize(width, 250, frameRatio)}, calc((${featuredWidth}) * ${ratio * 9 / 16}))`
+      : coveredSize(width, 250, frameRatio);
+
+  return `(max-width: 600px) ${coveredSize(mobileWidth, 165, frameRatio)}, (max-width: 900px) ${coveredSize(tabletWidth, 250, frameRatio)}, (max-width: 1200px) ${desktopSize(desktopWidth, "calc((100vw - 47px) * 2 / 3)")}, ${desktopSize(desktopMaxWidth, "769px")}`;
+}
+
+// Considera a altura disponível na ampliação para não baixar uma foto vertical maior que a tela.
+function lightboxImageSizes(image: GalleryImage) {
+  const ratio = image.width / image.height;
+  return `(max-width: 600px) min(calc(100vw - 20px), calc((100dvh - 100px) * ${ratio})), min(1240px, calc(100vw - 60px), calc((100dvh - 150px) * ${ratio}))`;
+}
+
+// Identificação, descrição e fotografias de um ambiente da casa.
 export type GalleryRoom = {
   slug: string;
   title: string;
@@ -18,9 +60,12 @@ export type GalleryRoom = {
   images: GalleryImage[];
 };
 
+// Posição da foto aberta dentro do ambiente selecionado.
 type ActivePhoto = { roomIndex: number; imageIndex: number };
 
+// Apresenta os ambientes e controla a ampliação e a navegação entre as fotos.
 export default function GalleryExplorer({ rooms }: { rooms: GalleryRoom[] }) {
+  // Estado e referências usados para acompanhar a interação e atualizar este componente.
   const [activePhoto, setActivePhoto] = useState<ActivePhoto | null>(null);
   const [imageScale, setImageScale] = useState(1);
   const [isNavPinned, setIsNavPinned] = useState(false);
@@ -29,6 +74,7 @@ export default function GalleryExplorer({ rooms }: { rooms: GalleryRoom[] }) {
   const navRef = useRef<HTMLElement | null>(null);
   const scrollAnimationRef = useRef<number | null>(null);
 
+  // Troca a foto ampliada e reinicia o zoom ao navegar entre as imagens.
   const movePhoto = (direction: -1 | 1) => {
     setImageScale(1);
     setActivePhoto((current) => {
@@ -42,14 +88,17 @@ export default function GalleryExplorer({ rooms }: { rooms: GalleryRoom[] }) {
     });
   };
 
+  // Fecha a foto ampliada e devolve o foco ao botão que abriu a visualização.
   const closeLightbox = () => {
     setActivePhoto(null);
     window.requestAnimationFrame(() => lastTrigger.current?.focus());
   };
 
+  // Sincroniza a interface com a posição da página e cancela eventos ou animações ao desmontar.
   useEffect(() => {
     let animationFrame: number | null = null;
 
+    // Fixa a navegação dos ambientes conforme sua posição em relação ao cabeçalho.
     const updatePinnedNavigation = () => {
       const headerHeight =
         document.querySelector<HTMLElement>(".site-header")?.offsetHeight ?? 0;
@@ -57,6 +106,7 @@ export default function GalleryExplorer({ rooms }: { rooms: GalleryRoom[] }) {
       setIsNavPinned(anchorTop <= headerHeight + 12);
     };
 
+    // Agrupa atualizações de posição em um único quadro para evitar trabalho repetido.
     const scheduleUpdate = () => {
       if (animationFrame !== null) return;
       animationFrame = window.requestAnimationFrame(() => {
@@ -75,6 +125,7 @@ export default function GalleryExplorer({ rooms }: { rooms: GalleryRoom[] }) {
     };
   }, []);
 
+  // Sincroniza o componente com as dependências e executa a limpeza quando necessária.
   useEffect(
     () => () => {
       if (scrollAnimationRef.current !== null) {
@@ -84,6 +135,7 @@ export default function GalleryExplorer({ rooms }: { rooms: GalleryRoom[] }) {
     [],
   );
 
+  // Leva a navegação ao ambiente escolhido, sem seguir o salto padrão do link.
   function scrollToRoom(event: MouseEvent<HTMLAnchorElement>, slug: string) {
     event.preventDefault();
     const target = document.getElementById(slug);
@@ -111,6 +163,7 @@ export default function GalleryExplorer({ rooms }: { rooms: GalleryRoom[] }) {
     const duration = Math.min(1000, Math.max(650, Math.abs(distance) * 0.22));
     const startTime = window.performance.now();
 
+    // Aplica a interpolação de movimento e agenda os quadros até alcançar a seção.
     const animateScroll = (currentTime: number) => {
       const progress = Math.min((currentTime - startTime) / duration, 1);
       const easedProgress =
@@ -130,11 +183,13 @@ export default function GalleryExplorer({ rooms }: { rooms: GalleryRoom[] }) {
     scrollAnimationRef.current = window.requestAnimationFrame(animateScroll);
   }
 
+  // Controla teclado e rolagem enquanto a interface está aberta e restaura ambos ao fechar.
   useEffect(() => {
     if (!activePhoto) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
+    // Trata Escape para fechar a galeria e as setas para navegar entre fotos.
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeLightbox();
       if (event.key === "ArrowLeft") movePhoto(-1);
@@ -152,6 +207,7 @@ export default function GalleryExplorer({ rooms }: { rooms: GalleryRoom[] }) {
   const activeImage =
     activeRoom && activePhoto ? activeRoom.images[activePhoto.imageIndex] : null;
 
+  // Renderiza a interface com os dados e as ações preparados acima.
   return (
     <>
       <div
@@ -159,6 +215,7 @@ export default function GalleryExplorer({ rooms }: { rooms: GalleryRoom[] }) {
         ref={navAnchorRef}
         style={{ height: isNavPinned ? navRef.current?.offsetHeight ?? 0 : 0 }}
       />
+      {/* Links e controles de navegação entre as opções disponíveis. */}
       <nav
         className={`room-jump-nav shell${isNavPinned ? " is-fixed" : ""}`}
         aria-label="Ir para um cômodo"
@@ -202,11 +259,15 @@ export default function GalleryExplorer({ rooms }: { rooms: GalleryRoom[] }) {
                     setActivePhoto({ roomIndex, imageIndex });
                   }}
                 >
+                  {/* Seleciona uma cópia proporcional ao cartão e à densidade da tela, mantendo o recorte do CSS. */}
                   <img
                     src={image.thumb}
+                    srcSet={galleryImageSrcSet(image)}
+                    sizes={galleryImageSizes(image, imageIndex, room.images.length)}
                     width={image.thumbWidth}
                     height={image.thumbHeight}
                     loading="lazy"
+                    decoding="async"
                     alt={`${room.title} — foto ${imageIndex + 1}`}
                   />
                   <span aria-hidden="true">Ampliar</span>
@@ -253,8 +314,11 @@ export default function GalleryExplorer({ rooms }: { rooms: GalleryRoom[] }) {
               {activeRoom.images.length > 1 ? (
                 <button className="lightbox-arrow previous" type="button" aria-label="Foto anterior" onClick={() => movePhoto(-1)}>‹</button>
               ) : null}
+              {/* Carrega a versão adequada à ampliação e mantém a fotografia inteira no painel. */}
               <img
                 src={activeImage.full}
+                srcSet={galleryImageSrcSet(activeImage)}
+                sizes={lightboxImageSizes(activeImage)}
                 width={activeImage.width}
                 height={activeImage.height}
                 alt={`${activeRoom.title} — foto ${activePhoto.imageIndex + 1}`}
