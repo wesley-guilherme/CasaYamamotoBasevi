@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lista os endereços principais das páginas públicas para descoberta pelos mecanismos de busca. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <!-- Apresentação da hospedagem, ambientes, guia turístico e agenda pública. -->
+  <url><loc>https://www.casayamamoto.com.br/</loc></url>
+  <url><loc>https://www.casayamamoto.com.br/a-casa</loc></url>
+  <url><loc>https://www.casayamamoto.com.br/guia</loc></url>
+  <url><loc>https://www.casayamamoto.com.br/eventos</loc></url>
+  <!-- Documentos públicos com as condições de uso e o aviso de privacidade. -->
+  <url><loc>https://www.casayamamoto.com.br/privacidade</loc></url>
+  <url><loc>https://www.casayamamoto.com.br/termos</loc></url>
+</urlset>

@@ -1,0 +1,6 @@
+# Orienta o rastreamento público e informa o endereço do sitemap do site.
+User-agent: *
+Allow: /
+
+# As páginas de acesso e conta mantêm suas próprias instruções noindex.
+Sitemap: https://www.casayamamoto.com.br/sitemap.xml
