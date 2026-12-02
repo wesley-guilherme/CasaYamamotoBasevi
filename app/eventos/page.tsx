@@ -1,4 +1,4 @@
-// Página pública da agenda de eventos confirmados e tradicionais de Prado.
+// Página pública dos eventos confirmados e do calendário tradicional de Prado e Cumuruxatiba, Bahia.
 import AccountBar from "../account-bar";
 import type { Metadata } from "next";
 import NativeBackToSection from "../native-back-to-section";
@@ -10,10 +10,10 @@ import styles from "./eventos.module.css";
 // Renderiza a cada requisição para refletir a identidade ou os dados atuais do servidor.
 export const dynamic = "force-dynamic";
 
-// Título, descrição e demais metadados usados na apresentação e indexação desta página.
+// Identifica a programação local nas buscas por eventos e viagens a Prado, Bahia.
 export const metadata: Metadata = {
-  title: "Eventos em Prado e região | Casa Yamamoto Basevi",
-  description: "Consulte os próximos eventos confirmados e o calendário tradicional de Prado e Cumuruxatiba.",
+  title: "Eventos em Prado, Bahia | Casa Yamamoto Basevi",
+  description: "Planeje sua viagem com os eventos confirmados e o calendário tradicional de Prado e Cumuruxatiba, Bahia. Consulte a programação antes de escolher suas datas.",
 };
 
 // Referências do calendário tradicional apresentadas separadamente dos eventos confirmados.
@@ -66,13 +66,13 @@ export default async function EventsPage() {
         <div className="header-account"><AccountBar compact /></div></div>
       </header>
 
-      {/* Seção de conteúdo: Prado tem histórias para viver o ano inteiro. */}
+      {/* Apresenta a agenda de eventos de Prado e Cumuruxatiba para o planejamento da viagem. */}
       <section className={styles.hero}>
         <div className={styles.heroCopy}>
           <a className="album-breadcrumb" href="/#planeje">Início</a>
           <span className={styles.eyebrow}>Agenda local</span>
-          <h1>Prado tem histórias para viver o ano inteiro.</h1>
-          <p>Veja o que acontece durante a sua estadia e conheça as celebrações que fazem parte do calendário da cidade.</p>
+          <h1>Eventos em Prado para planejar sua viagem.</h1>
+          <p>Consulte a programação de Prado e Cumuruxatiba, na Bahia, e conheça as celebrações tradicionais da região. Confira as datas antes de planejar sua estadia.</p>
         </div>
         <figure className={styles.heroImage}>
           <img src="/images/guia/prado/baleia_jubarte.webp" alt="Baleia-jubarte na costa de Prado" />

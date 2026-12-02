@@ -1,11 +1,11 @@
-// Centraliza os metadados do site e o logotipo público usado nos cards de compartilhamento.
+// Centraliza os metadados da hospedagem em Prado e o logotipo dos cards de compartilhamento.
 import type { Metadata } from "next";
 
-// Identifica o site no navegador e fornece uma base HTTPS para os endereços das imagens.
+// Apresenta a casa de temporada nas buscas e fornece a base HTTPS das imagens.
 export const siteMetadata: Metadata = {
   metadataBase: new URL("https://www.casayamamoto.com.br"),
-  title: "Casa Yamamoto Basevi | Casa de temporada em Prado–BA",
-  description: "Casa de temporada com 4 suítes, piscina privativa e localização a 300 metros da praia em Prado, Bahia.",
+  title: "Casa de temporada em Prado com piscina | Casa Yamamoto Basevi",
+  description: "Aluguel de temporada em Prado, Bahia, para até 14 hóspedes: 4 suítes climatizadas, piscina privativa e praia a 300 m. Consulte datas com o proprietário.",
   // Preserva o logotipo já utilizado como ícone do navegador.
   icons: {
     icon: "/logo-yamamoto.png",

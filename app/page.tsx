@@ -1,4 +1,4 @@
-// Página inicial com apresentação da casa, card de compartilhamento, guia e consulta de reserva.
+// Página inicial da casa de temporada em Prado, com diferenciais da hospedagem, guia e consulta de reserva.
 import MobileNavigation from "./mobile-navigation";
 import SiteFooter from "./site-footer";
 import HeroVideo from "./hero-video";
@@ -110,18 +110,18 @@ export default async function Home() {
         </div>
       </header>
 
-      {/* Hero: primeira apresentação da casa e principais chamadas para ação. */}
+      {/* Apresenta a casa de temporada em Prado e seus diferenciais para quem procura hospedagem. */}
       <section className="hero" id="inicio">
         <div className="shell hero-grid">
           <div className="hero-copy">
             <p className="eyebrow">Prado · Extremo Sul da Bahia</p>
             <h1>
-              Sua casa de férias entre o conforto e a calmaria do mar.
+              Casa de temporada em Prado com piscina privativa.
             </h1>
             <p className="hero-text">
-              Quatro suítes, piscina privativa e uma localização tranquila a
-              poucos passos da praia. Um refúgio pensado para famílias e grupos
-              que querem viver Prado com leveza.
+              Conforto e calmaria para suas férias na Bahia. A Casa Yamamoto
+              Basevi recebe até 14 hóspedes em quatro suítes climatizadas,
+              a 300 metros da praia, com atendimento direto do proprietário.
             </p>
             <div className="hero-actions hero-actions-single">
               <BookingSectionLink className="button button-primary">

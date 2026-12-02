@@ -1,14 +1,14 @@
-// Página dos ambientes da casa com fotografias responsivas e destaque otimizado da piscina.
+// Apresenta os ambientes da casa em Prado para até 14 hóspedes, com fotografias responsivas.
 import AccountBar from "../account-bar";
 import type { Metadata } from "next";
 import NativeBackToSection from "../native-back-to-section";
 import GalleryExplorer, { type GalleryRoom } from "./gallery-explorer";
 import manifest from "./gallery-manifest.json";
 
-// Título, descrição e demais metadados usados na apresentação e indexação desta página.
+// Descreve nas buscas a capacidade e os ambientes da hospedagem em Prado.
 export const metadata: Metadata = {
-  title: "Conheça a casa | Casa Yamamoto Basevi",
-  description: "Veja os ambientes, as quatro suítes, a piscina e as áreas de convivência da Casa Yamamoto Basevi em Prado, Bahia.",
+  title: "Casa em Prado para até 14 hóspedes | Casa Yamamoto Basevi",
+  description: "Conheça as 4 suítes climatizadas, piscina privativa, área gourmet e garagem da casa de temporada em Prado, Bahia, a 300 m da praia. Consulte datas.",
 };
 
 // Títulos, descrições e ordem de apresentação de cada ambiente da casa.
@@ -59,14 +59,14 @@ export default function HouseGalleryPage() {
         <div className="header-account"><AccountBar compact /></div></div>
       </header>
 
-      {/* Seção de conteúdo: Espaços feitos para descansar e viver bons momentos juntos. */}
+      {/* Relaciona as fotografias às suítes e à piscina da casa de férias em Prado. */}
       <section className="album-hero">
         <div className="shell album-hero-grid">
           <div>
             <a className="album-breadcrumb" href="/#casa">Início</a>
             <p className="eyebrow">Conheça a casa</p>
-            <h1>Espaços feitos para descansar e viver bons momentos juntos.</h1>
-            <p className="hero-text">Percorra cada ambiente da Casa Yamamoto Basevi e veja onde sua próxima estadia pode acontecer.</p>
+            <h1>Quatro suítes e piscina para suas férias em Prado.</h1>
+            <p className="hero-text">Conheça os ambientes da Casa Yamamoto Basevi, uma casa de temporada em Prado, Bahia, para até 14 hóspedes. Piscina privativa, área gourmet e espaço para estar junto, a 300 metros da praia.</p>
             <div className="album-summary" aria-label="Resumo do álbum">
               <span><strong>{rooms.length}</strong> ambientes</span>
               <span><strong>{photoCount}</strong> fotos</span>

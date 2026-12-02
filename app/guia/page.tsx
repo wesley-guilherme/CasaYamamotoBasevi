@@ -1,15 +1,15 @@
-// Página pública de apresentação e pesquisa do guia turístico.
+// Página pública do guia de praias e passeios em Prado, Cumuruxatiba e Corumbau.
 import AccountBar from "../account-bar";
 import type { Metadata } from "next";
 import NativeBackToSection from "../native-back-to-section";
 import GuideExplorer from "./guide-explorer";
 import styles from "./guia.module.css";
 
-// Título, descrição e demais metadados usados na apresentação e indexação desta página.
+// Identifica o guia nas buscas por passeios em Prado e nos destinos da região.
 export const metadata: Metadata = {
-  title: "Guia de Prado e Costa das Baleias | Casa Yamamoto Basevi",
+  title: "O que fazer em Prado e região | Casa Yamamoto Basevi",
   description:
-    "Descubra praias, vilas, passeios e experiências em Prado, Alcobaça e Caravelas com rotas a partir da Casa Yamamoto Basevi.",
+    "Explore praias e passeios em Prado, Cumuruxatiba, Corumbau e na Costa das Baleias. Planeje sua viagem com o guia da Casa Yamamoto Basevi, em Prado, Bahia.",
 };
 
 // Monta a página pública de exploração dos destinos turísticos.

@@ -1,4 +1,4 @@
-// Exploração dos destinos com busca, filtros, fotografias e opções de rota.
+// Exploração de praias e passeios em Prado e região, com busca, filtros, fotografias e rotas.
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -266,14 +266,14 @@ export default function GuideExplorer() {
   // Renderiza a interface com os dados e as ações preparados acima.
   return (
     <>
-      {/* Seção de conteúdo: O que você quer fazer hoje?. */}
+      {/* Apresenta o guia de Prado, Cumuruxatiba e Corumbau antes da pesquisa de destinos. */}
       <section className={styles.hero}>
         <div className={styles.heroInner}>
           <div className={styles.heroCopy}>
             <Link className="album-breadcrumb" href="/#experiencias">Início</Link>
             <p className={styles.eyebrow}>Seu tempo em Prado, bem aproveitado</p>
-            <h1>O que você quer fazer hoje?</h1>
-            <p>Pesquise um lugar ou escolha uma região. O guia mostra o essencial e abre o caminho no seu GPS.</p>
+            <h1>O que fazer em Prado?</h1>
+            <p>Explore praias e passeios em Prado, Cumuruxatiba e Corumbau, na Bahia. Pesquise um lugar ou escolha uma região para ver as informações e abrir a rota no GPS.</p>
           </div>
           <div className={styles.heroPanel} onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setSearchFocused(false);
