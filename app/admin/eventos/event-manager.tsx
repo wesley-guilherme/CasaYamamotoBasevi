@@ -1,5 +1,6 @@
 // Formulário e listagem administrativa de eventos e cartazes.
 "use client";
+import ActionFeedback from "../action-feedback";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { DEMO_EVENTS_STORAGE_KEY } from "../../eventos/confirmed-events";
@@ -263,7 +264,7 @@ export default function EventManager({ initialEvents, loadError, temporaryAccess
       </div>}
       <label className={styles.publishToggle}><input type="checkbox" checked={draft.published} onChange={(e) => updateDraft("published", e.target.checked)} />
         <span><strong>Publicar no site</strong><small>Desmarque para manter como rascunho.</small></span></label>
-      {status && <p className={styles.formStatus} role="status">{status}</p>}
+      <ActionFeedback message={status} pending={saving || importingLegacy} />
       <button className={styles.primaryButton} type="submit" disabled={saving}>
         {saving ? "Salvando..." : editingId ? "Salvar alterações" : "Cadastrar evento"}
       </button>

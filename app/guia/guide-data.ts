@@ -190,7 +190,8 @@ export const guideDestinations: Destination[] = [
   {
     id: "recifes-guaratiba", area: "Guaratiba", title: "Recifes de Corais de Guaratiba", category: "Passeio náutico",
     summary: "Passeio até os recifes para contemplação e banho conforme as condições do mar e da maré.",
-    distanceKm: 14, distance: "aprox. 14 km + barco", driveMinutes: 22, driveTime: "22 min + barco", duration: "Meio período", durationFilter: "meio-dia", routeSide: "alcobaca",
+    // O passeio aos recifes ocupa o dia inteiro, incluindo deslocamento e embarque.
+    distanceKm: 14, distance: "aprox. 14 km + barco", driveMinutes: 22, driveTime: "22 min + barco", duration: "Dia inteiro", durationFilter: "dia-inteiro", routeSide: "alcobaca",
     access: "Saída pelo balneário com operadora; reserva e maré devem ser confirmadas", routeQuery: "Balneário Guaratiba, Prado - BA",
     bestFor: ["casal", "família", "amigos", "natureza"], traits: ["casal", "familia-criancas", "grupo-amigos", "restaurante", "praia-deserta", "mar-agitado", "agendar", "mirante", "passeio-nautico", "tabua-mare"],
     features: ["reservar antes", "passeio náutico", "confirmar maré"], images: ["/images/guia/guaratiba/recife_corais_guaratiba.webp"], alert: "Confirme maré, vento e saída diretamente com a operadora.", color: "ocean",

@@ -1,5 +1,6 @@
 // Cadastro administrativo de parceiros, categorias, imagens e contatos.
 "use client";
+import ActionFeedback from "../action-feedback";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import type { PartnerCategoryRecord, PartnerRecord } from "../../../db/partners";
@@ -143,6 +144,7 @@ export default function PartnerManager({ initialCategories, initialPartners, loa
   // Confirma a exclusão e remove o parceiro após a resposta da API.
   async function removePartner(partner: PartnerRecord) {
     if (!window.confirm(`Excluir “${partner.name}”?`)) return;
+    setStatus("Processando ação…");
     try {
       const response = await fetch(`/api/admin/partners/${partner.id}`, { method: "DELETE" });
       const result = await response.json() as { error?: string };
@@ -158,6 +160,7 @@ export default function PartnerManager({ initialCategories, initialPartners, loa
   // Envia a nova categoria e atualiza as opções disponíveis para os parceiros.
   async function addCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setStatus("Processando ação…");
     try {
       const response = await fetch("/api/admin/partner-categories", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: categoryName }) });
       const result = await response.json() as { category?: PartnerCategoryRecord; error?: string };
@@ -183,6 +186,7 @@ export default function PartnerManager({ initialCategories, initialPartners, loa
   }
   // Persiste os dados da categoria e sincroniza o retorno no painel.
   async function updateCategory(category: PartnerCategoryRecord, input: { name: string; active: boolean }) {
+    setStatus("Processando ação…");
     try {
       const response = await fetch(`/api/admin/partner-categories/${category.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
       const result = await response.json() as { category?: PartnerCategoryRecord; error?: string };
@@ -197,6 +201,7 @@ export default function PartnerManager({ initialCategories, initialPartners, loa
   // Confirma e solicita a exclusão da categoria, exibindo impedimentos retornados pela API.
   async function removeCategory(category: PartnerCategoryRecord) {
     if (!window.confirm(`Excluir a categoria “${category.name}”?`)) return;
+    setStatus("Processando ação…");
     try {
       const response = await fetch(`/api/admin/partner-categories/${category.id}`, { method: "DELETE" });
       const result = await response.json() as { error?: string };
@@ -251,7 +256,7 @@ export default function PartnerManager({ initialCategories, initialPartners, loa
           <p className={base.fieldHint}>JPG, PNG ou WebP · até 5 MB</p>
           {currentImage && <div className={styles.imagePreview}><img src={currentImage} alt="Prévia da foto do parceiro" /><button type="button" onClick={() => { setImageFile(null); setRemoveImage(true); }}>Remover foto</button></div>}
           <label className={base.publishToggle}><input type="checkbox" checked={draft.published} onChange={(event) => updateDraft("published", event.target.checked)} /><span><strong>Publicar para hóspedes</strong><small>Desmarque para manter como rascunho.</small></span></label>
-          {status && <p className={base.formStatus} role="status">{status}</p>}
+          <ActionFeedback message={status} pending={saving} />
           <button className={base.primaryButton} type="submit" disabled={saving}>{saving ? "Salvando..." : editingId ? "Salvar alterações" : "Cadastrar parceiro"}</button>
         </form>
 

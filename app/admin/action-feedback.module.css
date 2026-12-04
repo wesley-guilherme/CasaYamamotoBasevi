@@ -1,0 +1,7 @@
+/* Mantém as mensagens das ações visíveis, legíveis e acessíveis em qualquer tamanho de tela. */
+/* Posiciona a confirmação acima do conteúdo, respeitando a área segura do celular. */
+.feedback { position:fixed; z-index:2000; bottom:max(24px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); display:flex; align-items:flex-start; gap:16px; width:min(560px,calc(100% - 32px)); max-height:50dvh; overflow:auto; padding:18px 20px; border:2px solid #38716c; border-radius:16px; background:#fff; color:#16363a; box-shadow:0 8px 40px #16363a40; }
+/* Preserva o texto completo e oferece um controle claro para dispensar a confirmação. */
+.feedback p { flex:1; margin:0; font-size:1rem; line-height:1.5; overflow-wrap:anywhere; }
+.feedback button { flex:none; border:0; border-radius:8px; background:#e7f4ef; color:#16363a; min-width:44px; min-height:44px; font-size:1.5rem; cursor:pointer; }
+.feedback button:focus-visible { outline:3px solid #b91639; outline-offset:3px; }

@@ -1,5 +1,6 @@
 // Ação de convite de acesso individual para o responsável de uma reserva.
 "use client";
+import ActionFeedback from "../action-feedback";
 import { useState } from "react";
 import styles from "../eventos/eventos.module.css";
 // Oferece o envio de instruções de acesso ao responsável pela reserva.
@@ -20,5 +21,5 @@ export default function ReservationAccess({ id, email, name }: { id: number; ema
     finally { setBusy(false); }
   }
   // Renderiza a interface com os dados e as ações preparados acima.
-  return <div><div className={styles.itemActions}><button type="button" disabled={busy || !email || !name} onClick={() => void invite()}>{busy ? "Enviando…" : "Convidar hóspede"}</button><a href="/admin/usuarios">Consultar acessos</a></div>{(!email || !name) && <p className={styles.fieldHint}>Preencha nome e e-mail do responsável para enviar o convite.</p>}{status && <p className={styles.formStatus} role="status">{status}</p>}</div>;
+  return <div><div className={styles.itemActions}><button type="button" disabled={busy || !email || !name} onClick={() => void invite()}>{busy ? "Enviando…" : "Convidar hóspede"}</button><a href="/admin/usuarios">Consultar acessos</a></div>{(!email || !name) && <p className={styles.fieldHint}>Preencha nome e e-mail do responsável para enviar o convite.</p>}<ActionFeedback message={status} pending={busy} /></div>;
 }

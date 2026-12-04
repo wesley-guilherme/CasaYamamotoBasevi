@@ -1,5 +1,6 @@
 // Painel de reservas e feriados, com histórico e resumo de valores por origem.
 "use client";
+import ActionFeedback from "../action-feedback";
 import ReservationAccess from "./reservation-access";
 import { useEffect, useState, type FormEvent } from "react";
 import { defaultRentalOrigins, filterHistoryPeriod, formatPeriod, formatRentalAmount, formatRentalAmountInput, historyPeriodError, houseToday, partitionReservations, rentalAmountToCents, rentalSummaryPeriodError, summarizeRentalOrigins, type AgendaRecord, type AgendaKind, type AgendaInput } from "../../agenda/agenda-data";
@@ -134,7 +135,7 @@ function Editor({ kind, initial, initialOrigins = [], today, loadError }: { kind
 
   // Valida e envia o formulário, atualizando os dados e o retorno exibidos na tela.
   async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setStatus(null);
+    event.preventDefault(); setBusy(true); setStatus(null); setOriginStatus(null);
     try {
       const original = items.find(item => item.id === editId);
       const location = reservation && (draft.state !== original?.state || draft.city !== original?.city) ? parseBrazilLocation(draft.state, draft.city) : { state: draft.state, city: draft.city };
@@ -152,7 +153,7 @@ function Editor({ kind, initial, initialOrigins = [], today, loadError }: { kind
   // Solicita a confirmação de exclusão e sincroniza a lista com o resultado da API.
   async function remove(item: AgendaRecord) {
     if (!window.confirm(reservation ? "Excluir esta reserva, liberar as noites no calendário e retirar o valor dos totais?" : "Excluir este feriado prolongado?")) return;
-    setBusy(true);
+    setBusy(true); setStatus(null); setOriginStatus(null);
     try {
       const response = await fetch("/api/admin/agenda/" + item.id, { method: "DELETE" });
       const result = await response.json() as { error?: string };
@@ -190,8 +191,8 @@ function Editor({ kind, initial, initialOrigins = [], today, loadError }: { kind
           <label>{reservation ? "Observações internas (opcional)" : "Descrição para o visitante (opcional)"}<textarea maxLength={500} rows={3} value={draft.description} onChange={e => field("description", e.target.value)} /></label>
           {!reservation && <label className={styles.publishToggle}><input type="checkbox" checked={draft.published} onChange={e => field("published", e.target.checked)} /><span>Publicar para os visitantes<small>Desmarque para guardar como rascunho.</small></span></label>}
         </fieldset>
-        {originStatus && <p className={styles.formStatus} role="status">{originStatus}</p>}
-        {status && <p className={styles.formStatus} role="status">{status}</p>}
+
+        <ActionFeedback message={originStatus || status} pending={busy || originBusy} />
         <button className={styles.primaryButton} disabled={disabled}>{busy ? "Salvando…" : originBusy ? "Cadastrando origem…" : reservation ? "Salvar reserva" : "Salvar feriado"}</button>
         {editId && <button type="button" className={styles.cancelButton} disabled={disabled} onClick={() => { reset(); setStatus(null); }}>Cancelar edição</button>}
       </form>
