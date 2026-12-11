@@ -2,124 +2,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { guideDestinations, routeSideLabels, type Destination, type GuideTrait, type RouteSide } from "../guide-data";
+import { guideDestinations, routeSideLabels, type Destination, type RouteSide } from "../guide-data";
 import styles from "./montar.module.css";
-
-// Paradas de um dia do roteiro, opção noturna e indicação de direções misturadas.
-type ItineraryDay = { title: string; subtitle: string; places: Destination[]; nightOption?: Destination; mixedDirections: boolean };
-
-// Relaciona o perfil do grupo às características usadas na pontuação dos passeios.
-const groupTraits: Record<string, GuideTrait> = {
-  Casal: "casal",
-  "Família com crianças": "familia-criancas",
-  "Grupo de amigos": "grupo-amigos",
-  "Com idosos": "idoso",
-};
+import { generateItinerary, type ItineraryDay } from "./itinerary";
 
 // Agrupa os destinos pelos sentidos de deslocamento ao longo do litoral.
 const directionGroups: Array<{ side: RouteSide; title: string; description: string }> = [
   { side: "alcobaca", title: "Litoral Sul", description: "Guaratiba, Quati, Alcobaça e Caravelas" },
   { side: "cumuruxatiba", title: "Litoral Norte", description: "Praias de Prado, Cumuruxatiba, Parque Nacional e Corumbau" },
 ];
-
-// Remove acentos e diferenças entre maiúsculas e minúsculas para comparações de texto.
-function normalize(value: string) {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
-}
-
-// Exclui praias e rios das sugestões noturnas pela categoria e pelas características cadastradas.
-function isSafeAtNight(destination: Destination) {
-  const title = normalize(destination.title);
-  const category = normalize(destination.category);
-  return !destination.traits.includes("rio")
-    && !title.includes("praia")
-    && !category.startsWith("praia")
-    && !category.startsWith("rio");
-}
-
-// Prioriza escolhas explícitas, perfil do grupo e acesso, usando a distância no desempate.
-function preferenceScore(destination: Destination, group: string, selected: string[]) {
-  const groupTrait = groupTraits[group];
-  const groupScore = groupTrait && destination.traits.includes(groupTrait) ? 18 : 0;
-  const selectedScore = selected.includes(destination.id) ? 1000 : 0;
-  const accessPenalty = group === "Com idosos" && normalize(destination.access).includes("nao paviment") ? -20 : 0;
-  return selectedScore + groupScore + accessPenalty - destination.distanceKm / 100;
-}
-
-// Distribui os destinos por dias e direção, respeitando prioridades e duração dos passeios.
-function generateItinerary(availability: string, group: string, pace: string, selected: string[]) {
-  // Define a capacidade diária e ordena as sugestões pelas preferências informadas.
-  const halfDay = availability === "meio-periodo";
-  const dayCount = halfDay ? 1 : Number(availability);
-  const defaultLimit = halfDay ? 2 : pace === "Intenso" ? 3 : 2;
-  const ranked = guideDestinations
-    .map((place) => ({
-      place,
-      score: preferenceScore(place, group, selected) + (selected.length ? 0 : Math.random() * 8),
-    }))
-    .sort((a, b) => b.score - a.score)
-    .map(({ place }) => place);
-  const remaining = [...ranked];
-  const itinerary: ItineraryDay[] = [];
-  const usedPrimarySides = new Set<RouteSide>();
-
-  // Escolhe uma direção por dia, priorizando os lugares obrigatórios e variando as direções usadas.
-  for (let day = 0; day < dayCount && remaining.length; day += 1) {
-    const groupEntries = (Object.keys(routeSideLabels) as RouteSide[]).map((side) => ({
-      side,
-      candidates: remaining.filter((place) => place.routeSide === side),
-      randomOrder: Math.random(),
-    })).filter((entry) => entry.candidates.length);
-    const chosenGroup = groupEntries.sort((a, b) => {
-      const selectedA = a.candidates.filter((place) => selected.includes(place.id)).length;
-      const selectedB = b.candidates.filter((place) => selected.includes(place.id)).length;
-      const usedA = usedPrimarySides.has(a.side) ? 1 : 0;
-      const usedB = usedPrimarySides.has(b.side) ? 1 : 0;
-      return selectedB - selectedA
-        || usedA - usedB
-        || (selected.length ? b.candidates.length - a.candidates.length : b.randomOrder - a.randomOrder);
-    })[0];
-    if (!chosenGroup) break;
-    usedPrimarySides.add(chosenGroup.side);
-
-    // Ajusta a quantidade de paradas quando um passeio exige o dia inteiro.
-    const requiredForSide = chosenGroup.candidates.filter((place) => selected.includes(place.id));
-    const fullDayRequired = requiredForSide.find((place) => place.durationFilter === "dia-inteiro");
-    let places = fullDayRequired ? [fullDayRequired] : requiredForSide.slice(0, defaultLimit);
-    const firstRecommendation = chosenGroup.candidates.find((place) => !selected.includes(place.id));
-    const limit = places[0]?.durationFilter === "dia-inteiro" || (!places.length && firstRecommendation?.durationFilter === "dia-inteiro") ? 1 : defaultLimit;
-    if (!places.length && firstRecommendation) places = [firstRecommendation];
-    if (places.length < limit) places.push(...chosenGroup.candidates.filter((place) => !places.some((current) => current.id === place.id)).slice(0, limit - places.length));
-
-    // Inclui no último dia as escolhas obrigatórias que ainda não foram distribuídas.
-    if (day === dayCount - 1) {
-      const pendingRequired = remaining.filter((place) => selected.includes(place.id) && !places.some((current) => current.id === place.id));
-      places.push(...pendingRequired);
-    }
-
-    // Separa a opção noturna e retira os lugares utilizados do conjunto de sugestões restantes.
-    let nightOption = places.length > 1
-      ? places.find((place) => selected.includes(place.id) && place.traits.includes("bom-noite") && isSafeAtNight(place))
-      : undefined;
-    if (nightOption) places = places.filter((place) => place.id !== nightOption?.id);
-    places.sort((a, b) => a.distanceKm - b.distanceKm);
-    places.forEach((place) => remaining.splice(remaining.findIndex((item) => item.id === place.id), 1));
-    nightOption ??= remaining.find((place) => !selected.includes(place.id) && place.traits.includes("bom-noite") && isSafeAtNight(place) && (place.routeSide === chosenGroup.side || place.routeSide === "prado"));
-    if (nightOption) remaining.splice(remaining.findIndex((item) => item.id === nightOption.id), 1);
-    const placeSides = new Set([...places, ...(nightOption ? [nightOption] : [])].map((place) => place.routeSide).filter((side) => side !== "prado"));
-    const mixedDirections = placeSides.has("alcobaca") && placeSides.has("cumuruxatiba");
-
-    itinerary.push({
-      title: halfDay ? mixedDirections ? "Meio período · roteiro combinado" : `Meio período · ${routeSideLabels[chosenGroup.side]}` : mixedDirections ? `Dia ${day + 1} · roteiro combinado` : `Dia ${day + 1} · ${routeSideLabels[chosenGroup.side]}`,
-      subtitle: mixedDirections ? "Escolha mantida · haverá mais deslocamento" : places.some((place) => place.durationFilter === "dia-inteiro") ? "Saída cedo recomendada" : "Paradas na mesma direção",
-      places,
-      nightOption,
-      mixedDirections,
-    });
-  }
-
-  return itinerary;
-}
 
 // Cria uma assinatura dos lugares para detectar roteiros com as mesmas sugestões.
 function itineraryPlaceSignature(value: ItineraryDay[]) {
@@ -138,7 +29,7 @@ function currentLocationUrls(destination: string) {
 
 // Sugere o horário da parada conforme sua duração e o tempo disponível.
 function timeForStop(place: Destination, index: number, availability: string) {
-  if (place.durationFilter === "dia-inteiro") return "08:00";
+  if (place.durationFilter === "dia-inteiro") return "Dia inteiro";
   const times = availability === "meio-periodo" ? ["09:00", "11:30"] : ["08:00", "10:30", "13:30", "15:30", "17:00"];
   return times[Math.min(index, times.length - 1)];
 }
@@ -166,6 +57,8 @@ export default function BuilderForm({ displayName }: { displayName: string; emai
   const [itinerary, setItinerary] = useState<ItineraryDay[]>([]);
   const [generatedSelectedCount, setGeneratedSelectedCount] = useState(0);
   const [directionDialogOpen, setDirectionDialogOpen] = useState(false);
+  // Explica quando a duração disponível não comporta os lugares indispensáveis.
+  const [planningMessage, setPlanningMessage] = useState("");
   const [downloadState, setDownloadState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   // Recalcula os dados derivados apenas quando as dependências relevantes mudam.
@@ -190,6 +83,7 @@ export default function BuilderForm({ displayName }: { displayName: string; emai
 
   // Alterna a seleção de um lugar e invalida o roteiro gerado anteriormente.
   function toggle(id: string) {
+    setPlanningMessage("");
     setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
     setItinerary([]);
     setGeneratedSelectedCount(0);
@@ -199,6 +93,15 @@ export default function BuilderForm({ displayName }: { displayName: string; emai
   function commitGuide() {
     setDirectionDialogOpen(false);
     let nextItinerary = generateItinerary(days, group, pace, selected);
+    // Impede omissão de escolhas e combinações inviáveis quando faltam dias disponíveis.
+    const planned = new Set(nextItinerary.flatMap(day => [...day.places, ...(day.nightOption ? [day.nightOption] : [])]).map(place => place.id));
+    const omitted = selectedPlaces.filter(place => !planned.has(place.id));
+    if (omitted.length) {
+      setItinerary([]);
+      setPlanningMessage(`O tempo disponível não comporta todos os lugares escolhidos: ${omitted.map(place => place.title).join(", ")}. Passeios de dia inteiro precisam de um dia exclusivo. Aumente o tempo disponível ou reduza as escolhas.`);
+      return;
+    }
+    setPlanningMessage("");
     if (!selected.length && itinerary.length) {
       const previousSignature = itineraryPlaceSignature(itinerary);
       for (let attempt = 0; attempt < 8 && itineraryPlaceSignature(nextItinerary) === previousSignature; attempt += 1) {
@@ -256,8 +159,8 @@ export default function BuilderForm({ displayName }: { displayName: string; emai
       // Desenha uma parada do roteiro com horário, destino e acesso, distinguindo a opção noturna.
       const drawStop = (place: Destination, index: number, night = false) => {
         if (night) { context.fillStyle = "#16363a"; context.fillRect(padding, stopY, width - padding * 2, stopHeight); }
-        const label = showTimes ? (night ? "19:30" : timeForStop(place, index, days)) : (night ? "NOITE" : `PARADA ${index + 1}`);
-        context.fillStyle = night ? "#f5cdd6" : "#b91639"; context.font = "700 19px Arial, sans-serif"; context.fillText(label, padding + 28, stopY + 39);
+        const label = place.durationFilter === "dia-inteiro" ? "DIA INTEIRO" : showTimes ? (night ? "19:30" : timeForStop(place, index, days)) : (night ? "NOITE" : `PARADA ${index + 1}`);
+        context.fillStyle = night ? "#f5cdd6" : "#b91639"; context.font = "700 17px Arial, sans-serif"; context.fillText(label, padding + 28, stopY + 39);
         const textX = padding + 182;
         context.fillStyle = night ? "#c7d7d5" : "#65777a"; context.font = "17px Arial, sans-serif"; context.fillText(`${night ? "Opção para a noite · " : ""}${place.area} · ${place.distance} da Casa`, textX, stopY + 31);
         context.fillStyle = night ? "#ffffff" : "#16363a"; context.font = "700 25px Arial, sans-serif"; context.fillText(place.title, textX, stopY + 65);
@@ -353,6 +256,9 @@ export default function BuilderForm({ displayName }: { displayName: string; emai
         </div>
       </section>
 
+      {/* Explica os ajustes necessários antes de permitir um roteiro inviável. */}
+      {planningMessage && <p className={styles.timeNotice} role="alert">{planningMessage}</p>}
+
       {itinerary.length ? (
         <section className={styles.itinerary} id="roteiro-pronto" aria-live="polite">
           <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>Gerado automaticamente</p><h2>Seu roteiro sugerido</h2></div><span>{days === "meio-periodo" ? "meio período" : `${itinerary.length} ${itinerary.length === 1 ? "dia" : "dias"}`}</span></div>
@@ -366,7 +272,7 @@ export default function BuilderForm({ displayName }: { displayName: string; emai
                 <ol>
                   {day.places.map((place, index) => {
                     const urls = currentLocationUrls(place.routeQuery);
-                    const label = showTimes ? timeForStop(place, index, days) : `Parada ${index + 1}`;
+                    const label = place.durationFilter === "dia-inteiro" ? "Dia inteiro" : showTimes ? timeForStop(place, index, days) : `Parada ${index + 1}`;
                     // Renderiza a interface com os dados e as ações preparados acima.
                     return <li key={place.id}><span>{label}</span><div><small>{place.area} · {place.distance} da Casa</small><strong>{place.title}</strong><p>{place.access}</p>{place.alert ? <em>{place.alert}</em> : null}<nav aria-label={`Abrir rota para ${place.title}`}><a href={urls.google} target="_blank" rel="noreferrer">Google Maps</a><a href={urls.waze} target="_blank" rel="noreferrer">Waze</a></nav></div></li>;
                   })}
@@ -398,7 +304,7 @@ export default function BuilderForm({ displayName }: { displayName: string; emai
             <button className={styles.dialogClose} type="button" aria-label="Fechar aviso" onClick={() => setDirectionDialogOpen(false)}>×</button>
             <p className={styles.eyebrow}>Só um lembrete</p>
             <h2 id="direction-dialog-title">Você escolheu lugares em direções diferentes.</h2>
-            <p>Para aproveitar mais e passar menos tempo no carro, vale escolher um lado por dia. O guia separará os lados quando houver tempo; se não houver, manterá sua escolha sem bloquear o roteiro.</p>
+            <p>Para aproveitar mais e passar menos tempo no carro, vale escolher um lado por dia. O guia separa as direções e reserva um dia exclusivo para cada passeio de dia inteiro. Se faltar tempo, pedirá que você ajuste a disponibilidade ou as escolhas.</p>
             <div className={styles.dialogActions}><button type="button" onClick={() => setDirectionDialogOpen(false)}>Revisar lugares</button><button className={styles.dialogPrimary} type="button" onClick={commitGuide} autoFocus>Continuar e gerar</button></div>
           </section>
         </div>

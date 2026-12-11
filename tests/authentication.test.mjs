@@ -169,8 +169,8 @@ test('owner invites from the saved reservation and repeated stays keep one accou
   anonymous();
 });
 
-// Confere as permissões de convite direto do administrador principal.
-test('only the principal administrator can invite a guest without inventing a reservation or granting benefits', async () => {
+// Confere o convite independente sem conceder benefícios de estadia automaticamente.
+test('direct guest invitations do not invent reservations or grant stay benefits', async () => {
   nativeOwner();
   const response = await admin.POST(request('/api/admin/accounts', { name: 'Visitante de teste', email: 'visitor@example.test', role: 'guest' }));
   assert.equal(response.status, 200);
@@ -294,7 +294,8 @@ test('only the principal administrator may invite hosts, partner profile stays d
   assert.ok(directory.accounts.some(account => account.role === 'guest'));
   assert.ok(directory.accounts.every(account => !('auth_id' in account) && !('password' in account)));
   assert.equal((await admin.POST(request('/api/admin/accounts', { name: 'Host Three', email: 'third@example.test', role: 'host' }, hostCookie))).status, 403);
-  assert.equal((await admin.POST(request('/api/admin/accounts', { name: 'Guest Four', email: 'fourth@example.test', role: 'guest' }, hostCookie))).status, 403);
+  // Anfitriões podem enviar convites separados a hóspedes, mantendo a proteção dos perfis administrativos.
+  assert.equal((await admin.POST(request('/api/admin/accounts', { name: 'Guest Four', email: 'fourth@example.test', role: 'guest' }, hostCookie))).status, 200);
   assert.equal((await admin.PATCH(request('/api/admin/accounts', { id: (await accounts.findAccount('host@example.test')).id, blocked: true }, hostCookie, 'PATCH'))).status, 403);
   sql.prepare("UPDATE access_accounts SET role='partner' WHERE email='host@example.test'").run();
   assert.equal(await sessions.currentAccount(request('/', {}, hostCookie, 'GET')), null);
@@ -409,4 +410,37 @@ test('every host can edit and manage guests invited by either host without gaini
   const audit = sql.prepare("SELECT actor FROM access_audit WHERE account_id=? AND action='name_updated'").all(guest.id);
   assert.ok(audit.length >= 2);
   assert.ok(audit.every(row => row.actor.startsWith('shared-host-')));
+});
+
+// Impede cadastro repetido sem reenviar e-mails nem alterar o perfil da conta existente.
+test('direct registration rejects normalized duplicate email and requires an explicit profile', async () => {
+  nativeOwner();
+  const before = calls.length;
+  const original = await accounts.findAccount('visitor@example.test');
+  const count = sql.prepare('SELECT count(*) AS count FROM access_accounts').get().count;
+  for (const role of ['guest', 'host']) {
+    const duplicate = await admin.POST(request('/api/admin/accounts', { name: 'Outro nome', email: '  VISITOR@EXAMPLE.TEST  ', role }));
+    assert.equal(duplicate.status, 409);
+    assert.match((await duplicate.json()).error, /E-mail já cadastrado/);
+  }
+  for (const role of [undefined, '', 'partner']) {
+    const invalid = await admin.POST(request('/api/admin/accounts', { name: 'Sem perfil', email: 'unclassified@example.test', role }));
+    assert.equal(invalid.status, 400);
+    assert.match((await invalid.json()).error, /Selecione o perfil/);
+  }
+  assert.equal(calls.length, before, 'rejected registrations must never send email');
+  assert.equal(sql.prepare('SELECT count(*) AS count FROM access_accounts').get().count, count);
+  assert.deepEqual(await accounts.findAccount('visitor@example.test'), original);
+  anonymous();
+});
+
+// A restrição única também bloqueia dois cadastros simultâneos com o mesmo e-mail.
+test('concurrent registrations create one account and send only one invitation', async () => {
+  nativeOwner();
+  const before = calls.length;
+  const results = await Promise.all([1, 2].map(() => admin.POST(request('/api/admin/accounts', { name: 'Concorrência', email: 'concurrent@example.test', role: 'guest' }))));
+  assert.deepEqual(results.map(result => result.status).sort(), [200, 409]);
+  assert.equal(calls.length, before + 1);
+  assert.equal(sql.prepare('SELECT count(*) AS count FROM access_accounts WHERE email=?').get('concurrent@example.test').count, 1);
+  anonymous();
 });

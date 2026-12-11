@@ -43,7 +43,7 @@
   // Não contém chaves do Supabase. Os segredos serão configurados diretamente no Worker.
   "vars": {
     "AUTH_SITE_URL": "https://www.casayamamoto.com.br",
-    "AUTH_EMAIL_ENABLED": "false",
+    "AUTH_EMAIL_ENABLED": "true",
     "AUTH_PLATFORM_HEADERS_ENABLED": "false"
   }
 }

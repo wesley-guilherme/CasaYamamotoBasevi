@@ -1,5 +1,6 @@
 // Editor do destaque de evento exibido na página inicial.
 "use client";
+import ActionFeedback from "../action-feedback";
 
 import { useEffect, useState, type FormEvent } from "react";
 import HomeEventCard from "../../home-event-card";
@@ -17,7 +18,6 @@ export default function HomeEventCardEditor({ initialCard, loadError }: { initia
   // Estado e referências usados para acompanhar a interação e atualizar este componente.
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const [failed, setFailed] = useState(false);
   // Atualiza o campo editado e limpa a mensagem anterior do formulário.
   function update<K extends keyof HomeEventCardData>(key: K, value: HomeEventCardData[K]) {
     setDraft(current => ({ ...current, [key]: value }));
@@ -27,7 +27,7 @@ export default function HomeEventCardEditor({ initialCard, loadError }: { initia
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving || loadError) return;
-    setSaving(true); setMessage(""); setFailed(false);
+    setSaving(true); setMessage("");
     try {
       const response = await fetch("/api/admin/home-event-card", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(draft) });
       const result = await response.json() as { card?: HomeEventCardData; error?: string };
@@ -35,7 +35,6 @@ export default function HomeEventCardEditor({ initialCard, loadError }: { initia
       setDraft(result.card);
       setMessage("Cartão atualizado na página inicial.");
     } catch (error) {
-      setFailed(true);
       setMessage(error instanceof Error ? error.message : "Não foi possível salvar. Confira sua conexão e tente novamente.");
     } finally { setSaving(false); }
   }
@@ -58,7 +57,7 @@ export default function HomeEventCardEditor({ initialCard, loadError }: { initia
             <label>Aviso<input required maxLength={140} value={draft.status} onChange={event => update("status", event.target.value)} /></label>
             <button className={styles.primaryButton} type="submit">{saving ? "Salvando…" : "Salvar cartão na página inicial"}</button>
           </fieldset>
-          {message && <p className={styles.formStatus} role={failed ? "alert" : "status"}>{message}</p>}
+          <ActionFeedback message={message} pending={saving} />
         </form>
         <div className={editor.preview}>
           <p className={editor.previewLabel}>Prévia do cartão</p>

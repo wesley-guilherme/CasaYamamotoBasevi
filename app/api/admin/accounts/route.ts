@@ -40,11 +40,16 @@ export async function POST(request: Request) {
         if (!reservation) throw new Error("Reserva não encontrada.");
         email = normalizeEmail(reservation.email); name = reservation.responsible.trim(); reservationId = reservation.id;
       } else {
-        if (!actor.owner || input.role !== "host" && input.role !== "guest") return privateJson({ error: "Convide hóspedes pelo cadastro da reserva." }, 403);
+        // Exige a escolha explícita do perfil e reserva convites de anfitriões ao administrador principal.
+        if (input.role !== "host" && input.role !== "guest") return privateJson({ error: "Selecione o perfil: hóspede ou anfitrião." }, 400);
+        if (input.role === "host" && !actor.owner) return privateJson({ error: "Somente o administrador principal pode convidar anfitriões." }, 403);
         email = normalizeEmail(input.email); name = typeof input.name === "string" ? input.name.trim() : ""; role = input.role;
       }
       if (!name || name.length > 120) throw new Error("Preencha o nome do responsável antes de enviar o convite.");
-      await db.prepare("INSERT INTO access_accounts (id, email, name, role) VALUES (?, ?, ?, ?) ON CONFLICT(email) DO NOTHING").bind(crypto.randomUUID(), email, name, role).run();
+      // Bloqueia e-mails repetidos no cadastro, inclusive em envios simultâneos; reservas reutilizam a conta.
+      if (!reservationId && await findAccount(email)) return privateJson({ error: "E-mail já cadastrado. Use a conta existente para enviar ou reenviar o convite." }, 409);
+      const created = await db.prepare("INSERT INTO access_accounts (id, email, name, role) VALUES (?, ?, ?, ?) ON CONFLICT(email) DO NOTHING RETURNING id").bind(crypto.randomUUID(), email, name, role).first<{ id: string }>();
+      if (!reservationId && !created) return privateJson({ error: "E-mail já cadastrado. Use a conta existente para enviar ou reenviar o convite." }, 409);
       account = await findAccount(email);
       if (!account || account.role !== role || account.blocked) throw new Error("Este e-mail já possui outro perfil ou está bloqueado. Revise o cadastro de usuários.");
       if (reservationId) await db.prepare("INSERT INTO access_reservations (reservation_id, account_id) VALUES (?, ?) ON CONFLICT(reservation_id) DO UPDATE SET account_id = excluded.account_id").bind(reservationId, account.id).run();
@@ -53,7 +58,7 @@ export async function POST(request: Request) {
     if (providerUser?.id) await db.prepare("UPDATE access_accounts SET auth_id = COALESCE(auth_id, ?) WHERE id = ?").bind(providerUser.id, account.id).run();
     await db.prepare("UPDATE access_accounts SET invited_at = CURRENT_TIMESTAMP WHERE id = ?").bind(account.id).run();
     await auditAccess(actor.email, account.verified_at ? "recovery_sent" : "invitation_sent", account.id);
-    return privateJson({ message: account.verified_at ? "Instruções enviadas ao e-mail cadastrado. A reserva está vinculada à conta existente." : "Convite enviado. Confirme o e-mail e crie a senha para ativar a conta." });
+    return privateJson({ message: account.verified_at ? `Instruções de recuperação de senha enviadas para ${account.email}.${reservationId ? " Reserva vinculada à conta existente." : ""}` : `Convite enviado para ${account.email}. Confirme o e-mail e crie a senha para ativar a conta.` });
   } catch (error) {
     const message = error instanceof Error && /^(Informe|Preencha|Reserva|Este|Convide)/.test(error.message) ? error.message : "Não foi possível enviar o e-mail. Confira a configuração e tente novamente.";
     return privateJson({ error: message }, 400);
@@ -83,6 +88,6 @@ export async function PATCH(request: Request) {
       await auditAccess(actor.email, input.blocked ? "blocked" : "unblocked", input.id);
     }
     if (changesName && name !== account.name) await auditAccess(actor.email, "name_updated", input.id);
-    return privateJson({ ok: true, message: statusChanged ? "Acesso atualizado. As sessões anteriores foram encerradas." : "Dados do acesso atualizados." });
+    return privateJson({ ok: true, message: statusChanged ? `${input.blocked ? "Acesso bloqueado" : "Acesso reativado"}. As sessões anteriores foram encerradas.` : "Dados do acesso salvos com sucesso." });
   } catch { return privateJson({ error: "Não foi possível atualizar o acesso." }, 400); }
 }
